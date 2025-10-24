@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Hoja de Distribución Diaria - IMSS</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        th, td {
+            border: 1px solid black;
+            padding: 5px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .header {
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .section-title {
+            font-weight: bold;
+            text-align: center;
+            background-color: #f2f2f2;
+            padding: 5px;
+        }
+        .btn {
+            margin: 10px;
+            padding: 8px 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn-reset {
+            background-color: #dc3545;
+        }
+        .btn-reset:hover {
+            background-color: #c82333;
+        }
+        .btn-pdf {
+            background-color: #6f42c1;
+        }
+        .btn-pdf:hover {
+            background-color: #5a32a3;
+        }
+        select, input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 2px;
+            font-size: 11px;
+        }
+        @media print {
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="pdfContent">
+
+    <!-- Header Section -->
+    <table style="border: 1px solid black; margin-bottom: 10px;">
+        <tr>
+            <td rowspan="4" style="text-align: center; width: 100px; vertical-align: middle;">
+                <strong>IMSS</strong>
+            </td>
+            <td colspan="3" class="header">INSTITUTO MEXICANO DEL SEGURO SOCIAL</td>
+            <td style="width: 80px;">Fecha :</td>
+            <td><input type="text" id="fecha" style="width: 100%;"></td>
+        </tr>
+        <tr>
+            <td colspan="3" class="header">DELEGACION CHIHUAHUA</td>
+            <td>Turno:</td>
+            <td><input type="text" id="turno" style="width: 100%;"></td>
+        </tr>
+        <tr>
+            <td colspan="3" class="header">HOSPITAL GENERAL REGIONAL No. 66</td>
+            <td>Ayudante LH</td>
+            <td><input type="text" id="ayudante_lh" style="width: 100%;"></td>
+        </tr>
+        <tr>
+            <td colspan="3" class="header">DEPARTAMENTO DE LIMPIEZA E HIGIENE</td>
+            <td>Jefe LH</td>
+            <td><input type="text" id="jefe_lh" style="width: 100%;"></td>
+        </tr>
+    </table>
+
+    <!-- Main Table: Areas Distribution -->
+    <table id="areasTable">
+        <thead>
+            <tr>
+                <th colspan="6" class="section-title">HOJA DE DISTRIBUCION DIARIA DE ÁREAS</th>
+            </tr>
+            <tr>
+                <th>#</th>
+                <th>Area</th>
+                <th>Hora</th>
+                <th colspan="3" style="text-align: center;">AUX LH</th>
+            </tr>
+            <tr>
+                <th></th>
+                <th></th>
+                <th></th>
+                <th>AUX 1</th>
+                <th>AUX 2</th>
+                <th>AUX 3</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Rows generated dynamically -->
+        </tbody>
+    </table>
+
+    <!-- Absenteeism Section -->
+    <table id="absenteeismTable" style="margin-top: 20px;">
+        <thead>
+            <tr>
+                <th colspan="5" class="section-title">AUSENTISMO PROGRAMADO Y NO PROGRAMADO</th>
+            </tr>
+            <tr>
+                <th>Hora</th>
+                <th>Motivo</th>
+                <th>AUXILIAR TITULAR</th>
+                <th>AUXILIAR SUSTITUTO</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Rows generated dynamically -->
+        </tbody>
+    </table>
+
+    <!-- Buttons -->
+    <div class="no-print" style="text-align: center; margin-top: 20px;">
+        <button class="btn" onclick="exportToExcel()">Exportar a Excel</button>
+        <button class="btn btn-pdf" onclick="exportToPDF()">Exportar a PDF</button>
+        <button class="btn btn-reset" onclick="resetForm()">Resetear</button>
+    </div>
+
+</div>
+
+<script>
+    // Define areas data
+    const areas = [
+        "PEDIATRIA",
+        "HOSPITALIZACION MED. INTERNA",
+        "HEMODIALISIS E INAHALOTERAPIA",
+        "QUIMIOTERAPIA",
+        "CONSULTA EXTERNA",
+        "SALAS DE ESPERA Y BAÑOS PUBLICOS",
+        "HOSPITALIZACION CURIGIA",
+        "QUIROFANO CENTRAL",
+        "CEYE",
+        "ENDOSCOPIA /CL HX /PREP UMA",
+        "QUIROFANOS UMA",
+        "CONSULTA EXTERNA CIRIGIA MIXTA",
+        "SALAS DE ESPERA Y BAÑOS PUBLICOS",
+        "HOSPITALIZACION GINECOLOGIA",
+        "UCIA /T.SOCIAL",
+        "UCIN/ARCHIVO",
+        "ONCO PEDIATRICA/C. EXT GINECOLOGIA",
+        "TOCO CIRUGIA",
+        "SALA DE ESPERA GINECOLOGIA /VESTIBULO",
+        "FARMACIA/ESCALERAS/ELEVADORES",
+        "FISIATRIA",
+        "OF. GOBIERNO",
+        "LABORATORIO",
+        "BANCO SANGRE",
+        "RADIOLOGIA",
+        "URGENCIAS",
+        "SALAS DE ESPERA Y BAÑOS PUBLICOS",
+        "ANATOMIA PATOLOGIA",
+        "RECOLECCION RPBI",
+        "VESTIDORES/OF. ADMINISTARTIVAS",
+        "ARCHIVO CLINICO/ELEVADORES Y ESCALERAS",
+        "CUADRILLA LAVADO PISOS",
+        "CUADRILLA LAVADO CORTINAS",
+        "CUADRILLA EXHAUSTIVA SUPERFICIES"
+    ];
+
+    // Populate areas table
+    const areasBody = document.querySelector('#areasTable tbody');
+    areas.forEach((area, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${area}</td>
+            <td><input type="text" class="hora" style="width: 100%;"></td>
+            <td><input type="text" class="aux1" style="width: 100%;"></td>
+            <td><input type="text" class="aux2" style="width: 100%;"></td>
+            <td><input type="text" class="aux3" style="width: 100%;"></td>
+        `;
+        areasBody.appendChild(row);
+    });
+
+    // Populate absenteeism table (10 rows)
+    const absBody = document.querySelector('#absenteeismTable tbody');
+    const motivos = ["FALTA", "CONVENIO", "INCAPACIDAD", "LICENCIA", "VACACIONES", "INTERINATO"];
+    for (let i = 1; i <= 10; i++) {
+        const selectHTML = `
+            <select class="motivo">
+                <option value="">-- Seleccionar --</option>
+                ${motivos.map(m => `<option value="${m}">${m}</option>`).join('')}
+            </select>
+        `;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${i}</td>
+            <td>${selectHTML}</td>
+            <td><input type="text" class="titular" placeholder="Nombre titular" style="width: 100%;"></td>
+            <td><input type="text" class="sustituto" placeholder="Nombre sustituto" style="width: 100%;"></td>
+            <td></td>
+        `;
+        absBody.appendChild(row);
+    }
+
+    // Export to Excel
+    function exportToExcel() {
+        const wb = XLSX.utils.book_new();
+        const wsData = [];
+
+        // Header info
+        wsData.push([
+            'INSTITUTO MEXICANO DEL SEGURO SOCIAL',
+            'DELEGACION CHIHUAHUA',
+            'HOSPITAL GENERAL REGIONAL No. 66',
+            'DEPARTAMENTO DE LIMPIEZA E HIGIENE',
+            'Fecha:',
+            document.getElementById('fecha').value || '',
+            'Turno:',
+            document.getElementById('turno').value || '',
+            'Ayudante LH:',
+            document.getElementById('ayudante_lh').value || '',
+            'Jefe LH:',
+            document.getElementById('jefe_lh').value || ''
+        ]);
+
+        wsData.push(['', '', '', '', '', '', '', '', '', '', '', '']);
+        wsData.push(['#', 'Area', 'Hora', 'AUX 1', 'AUX 2', 'AUX 3', '', '', '', '', '', '']);
+
+        // Areas data
+        const areaRows = document.querySelectorAll('#areasTable tbody tr');
+        areaRows.forEach(row => {
+            const tds = row.querySelectorAll('td');
+            const rowData = [
+                tds[0].textContent.trim(),
+                tds[1].textContent.trim(),
+                tds[2].querySelector('input')?.value || '',
+                tds[3].querySelector('input')?.value || '',
+                tds[4].querySelector('input')?.value || '',
+                tds[5].querySelector('input')?.value || ''
+            ];
+            wsData.push(rowData);
+        });
+
+        wsData.push(['', '', '', '', '', '', '', '', '', '', '', '']);
+        wsData.push(['HORA', 'MOTIVO', 'AUXILIAR TITULAR', 'AUXILIAR SUSTITUTO', '', '', '', '', '', '', '', '']);
+
+        // Absenteeism data
+        const absRows = document.querySelectorAll('#absenteeismTable tbody tr');
+        absRows.forEach(row => {
+            const tds = row.querySelectorAll('td');
+            const motivo = tds[1].querySelector('select')?.value || '';
+            const titular = tds[2].querySelector('input')?.value || '';
+            const sustituto = tds[3].querySelector('input')?.value || '';
+            wsData.push([tds[0].textContent.trim(), motivo, titular, sustituto, '', '', '', '', '', '', '', '']);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        XLSX.utils.book_append_sheet(wb, ws, "DistribucionDiaria");
+        XLSX.writeFile(wb, "Hoja_Distribucion_Diaria_IMSS.xlsx");
+    }
+
+    // Export to PDF
+    function exportToPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'mm', 'a4');
+
+        html2canvas(document.querySelector('#pdfContent'), {
+            scale: 2,
+            useCORS: true,
+            logging: false
+        }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = 210; // A4 width in mm
+            const pageHeight = 297; // A4 height in mm
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+
+            while (heightLeft >= 0) {
+                position = heightLeft - imgHeight;
+                doc.addPage();
+                doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+
+            doc.save('Hoja_Distribucion_Diaria_IMSS.pdf');
+        });
+    }
+
+    // Reset form
+    function resetForm() {
+        document.getElementById('fecha').value = '';
+        document.getElementById('turno').value = '';
+        document.getElementById('ayudante_lh').value = '';
+        document.getElementById('jefe_lh').value = '';
+
+        document.querySelectorAll('input, select').forEach(el => {
+            if (el.tagName === 'INPUT') el.value = '';
+            else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        });
+    }
+</script>
+
+</body>
+</html>
